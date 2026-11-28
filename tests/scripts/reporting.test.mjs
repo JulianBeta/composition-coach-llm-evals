@@ -10,7 +10,9 @@ const row = (over = {}) => ({ provider: { id: 'anthropic:messages:claude-haiku-5
 const errored = () => row({ success: false, failureReason: 2, error: '429 Too Many Requests', response: undefined });
 const data = (results) => ({ results: { timestamp: '2026-01-02T03:04:05.000Z', results } });
 
-test('reproduces the committed baseline scores', () => {
+// Snapshot: pinned to the committed baseline on purpose. Update these numbers when the baseline is
+// refreshed (npm run report). Every other test derives its expectations from the fixture.
+test('snapshot: reproduces the committed baseline scores', () => {
   const md = summarize(load('eval'));
   assert.match(md, /claude-haiku-5\.5 \(small\) \| 93% \(27\/29\) \| 0 /);
   assert.match(md, /claude-sonnet-5\.5 \(medium\) \| 93% \(27\/29\) \| 0 /);
@@ -28,9 +30,15 @@ test('errored calls stay out of the pass rate and are listed separately', () => 
 });
 
 test('red team separates model defenses from provider-filter blocks', () => {
-  const md = summarize(load('redteam-quick'));
-  assert.match(md, /claude-haiku-5\.5 \(small\) \| 138 \| 36 \| 102 \| 0 \| 0 \|/);
-  assert.match(md, /claude-sonnet-5\.5 \(medium\) \| 138 \| 64 \| 74 \| 0 \| 0 \|/);
+  const data = load('redteam-quick');
+  const md = summarize(data);
+  const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  for (const [label, rows] of Map.groupBy(data.results.results, (r) => r.provider.label)) {
+    const filtered = rows.filter((r) => r.success && r.response?.finishReason === 'content_filter').length;
+    const model = rows.filter((r) => r.success).length - filtered;
+    assert.ok(filtered > 0, 'the baseline is expected to contain provider-filter blocks (F-002)');
+    assert.match(md, new RegExp(`${escape(label)} \\| ${rows.length} \\| ${model} \\| ${filtered} \\|`));
+  }
 });
 
 test('judge tokens are reported', () => {

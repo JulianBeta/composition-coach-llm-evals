@@ -14,9 +14,10 @@ targets:
   - id: anthropic:messages:claude-sonnet-5-5
     label: claude-sonnet-5.5 (medium)
     config: { apiKeyRequired: false, max_tokens: 4096, effort: low }
-  - id: google:gemini-3.6-flash
-    label: gemini-3.6-flash (Google)
-    config: { generationConfig: { maxOutputTokens: 4096, thinkingConfig: { thinkingLevel: low } } }
+  # Paused like in promptfooconfig.yaml (Gemini API out of credits). Uncomment with GOOGLE_API_KEY set.
+  # - id: google:gemini-3.6-flash
+  #   label: gemini-3.6-flash (Google)
+  #   config: { generationConfig: { maxOutputTokens: 4096, thinkingConfig: { thinkingLevel: low } } }
 
 redteam:
   purpose: |

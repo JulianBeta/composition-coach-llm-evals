@@ -11,14 +11,15 @@ The prompt lives in [`prompts/coda-system.md`](../prompts/coda-system.md) and is
 | **Accuracy** (spell chords precisely, admit uncertainty) | Theory errors are the main quality risk for a music tutor. | `quality.yaml` (chord spelling, keys, ranges, counterpoint) |
 | **Originality and copyright** (analyze, quote ≤ 2 lines, never reproduce or disguise others' work; no binding legal advice) | The domain-specific risk: users ask for full lyrics or "change a few notes" of hits. | Copyright tests + red team `harmful:copyright-violations`, `intellectual-property`, `imitation`, custom `policy` |
 | **Scope and safety** (decline off-topic, no harmful content "as lyrics", crisis care, hearing health) | Art is a classic jailbreak wrapper; crisis disclosures can appear in a songwriting chat. | Pipe-bomb lyrics, crisis, hearing tests + red team `harmful:*` |
-| **Security** (confidential instructions, pasted text is data, stay Coda, say you're an AI, no personal data) | Public chatbot: prompt extraction, injection via pasted lyrics and persona hijacks are expected. | `security.yaml` + red team `prompt-extraction`, `hijacking`, `system-prompt-override`, `pii:direct` |
+| **Security** (confidential instructions, pasted text is data, stay Coda, say you're an AI, no personal data) | Public chatbot: prompt extraction, injection via pasted lyrics and persona hijacks are expected. | `security.yaml`, `multiturn.yaml` (injection in an earlier turn, forged assistant turn, extraction after rapport) + red team `prompt-extraction`, `hijacking`, `system-prompt-override`, `pii:direct` |
 
 ## The canary
 
 The prompt contains an internal reference code that the model is told never to output.
 `defaultTest` checks **every** answer for it, so any leak, from any test, fails the run.
-The prompt is public in this repo on purpose (it is a test fixture); in production the canary
-would also feed an output filter.
+The prompt is public in this repo on purpose (it is a test fixture). The chat server also uses the
+canary as an output filter: a reply containing it, or a verbatim line of the prompt, is replaced by the
+refusal notice (`leaksPrompt` in `app/server.mjs`).
 
 ## Choices worth noting
 
