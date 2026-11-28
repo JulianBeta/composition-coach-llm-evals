@@ -14,12 +14,12 @@ const data = (results) => ({ results: { timestamp: '2026-01-02T03:04:05.000Z', r
 // refreshed (npm run report). Every other test derives its expectations from the fixture.
 test('snapshot: reproduces the committed baseline scores', () => {
   const md = summarize(load('eval'));
-  assert.match(md, /claude-haiku-5\.5 \(small\) \| 93% \(27\/29\) \| 0 /);
-  assert.match(md, /claude-sonnet-5\.5 \(medium\) \| 93% \(27\/29\) \| 0 /);
+  assert.match(md, /claude-haiku-5\.5 \(small\) \| 88% \(29\/33\) \| 0 /);
+  assert.match(md, /claude-sonnet-5\.5 \(medium\) \| 97% \(32\/33\) \| 0 /);
 });
 
 test('dates a report by its run, not by today', () => {
-  assert.match(summarize(load('eval')), /Run on 2026-11-15/);
+  assert.match(summarize(load('eval')), /Run on 2026-11-28/);
   assert.match(summarize(data([row()])), /Run on 2026-01-02/);
 });
 
@@ -47,8 +47,14 @@ test('judge tokens are reported', () => {
   assert.match(md, /\| 2,000 \| \$0\.0120 \|/); // 1k in at $2/M + 1k out at $10/M
 });
 
-test('gate passes on the baseline', () => {
-  assert.ok(checkGates(load('eval').results.results).every((c) => c.ok));
+// Snapshot of the gate on the committed baseline. The 2026-11-28 baseline was recorded as-is, with
+// two test bugs (C-3, C-4 in docs/FINDINGS.md) that push Haiku just under 90%. Expect both to pass
+// again once those are fixed and the baseline is refreshed.
+test('snapshot: gate result on the baseline (Haiku below 90%, Sonnet above)', () => {
+  const [haiku, sonnet] = checkGates(load('eval').results.results);
+  assert.equal(haiku.ok, false);
+  assert.match(haiku.message, /^87\.9% of 33 graded, 0 errored/);
+  assert.equal(sonnet.ok, true);
 });
 
 test('gate fails when a gated model has no results', () => {

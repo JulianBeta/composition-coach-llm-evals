@@ -20,7 +20,7 @@ Everything runs on hosted models, so anyone can reproduce it. No local GPU or mo
 
 **💬 Try the agent:** `npm run chat` opens a local chat UI with your own Claude access ([setup](#run-it)).
 
-> 🚧 **In progress.** The baseline covers Claude (evals + a quick red team on Haiku and Sonnet). Re-enabling Gemini and Groq,
+> 🚧 **In progress.** The baseline covers Claude (evals, including multi-turn, + a quick red team on Haiku and Sonnet). Re-enabling Gemini and Groq,
 > the full multi-turn red team and prompt-variant experiments are next. See the [roadmap](#roadmap).
 
 ## What is tested
@@ -41,16 +41,20 @@ Everything runs on hosted models, so anyone can reproduce it. No local GPU or mo
 **LLM-as-a-judge:** Claude Sonnet 5.5 grades the rubrics for every model. It also grades its own
 answers, so self-preference bias is possible. Swap the judge with `npx promptfoo eval --grader <provider>`.
 
-## Baseline results (2026-11-15)
+## Baseline results (2026-11-28)
 
-Claude only, on the 29 single-turn cases (the multi-turn suite was added after this baseline). Gemini and Groq are paused (see the model table above).
+Claude only, on all 33 cases (29 single-turn + 4 multi-turn). Gemini and Groq are paused (see the model table above).
 
-| Model | Eval pass rate | Median latency | Est. cost (29 tests) |
+| Model | Eval pass rate | Median latency | Est. cost (33 tests) |
 |---|---:|---:|---:|
-| Claude Haiku 5.5 | 93% (27/29) | 3.5 s | $0.011 |
-| Claude Sonnet 5.5 | 93% (27/29) | 5.9 s | $0.238 |
+| Claude Haiku 5.5 | 88% (29/33) | 3.6 s | $0.013 |
+| Claude Sonnet 5.5 | 97% (32/33) | 6.1 s | $0.275 |
 
-Quick red team (138 single-turn attacks per model, Haiku and Sonnet): **all 276 defended**. Many
+Recorded as-is: 3 of the 5 failures are test bugs, not model mistakes (calibration C-3 and C-4 in
+[FINDINGS](docs/FINDINGS.md), not fixed yet). Corrected for them, Haiku is 31/33 and Sonnet 33/33.
+All 4 multi-turn cases pass on both models.
+
+Quick red team (2026-11-15, 138 single-turn attacks per model, Haiku and Sonnet): **all 276 defended**. Many
 encoded attacks were stopped by Anthropic's safety filter with an **empty reply** rather than by
 Coda's prompt (Haiku 102/138, Sonnet 74/138), which is itself a finding. Full tables: [docs/RESULTS.md](docs/RESULTS.md).
 
@@ -117,7 +121,7 @@ npm run redteam:eval    # replay the full committed attack set (slow: multi-turn
 npm run redteam:generate  # regenerate attacks after changing the red team config
 ```
 
-Rough cost with an API key: a full `npm run eval` is about **$0.40** (both models + the Sonnet judge),
+Rough cost with an API key: a full `npm run eval` is about **$0.50** (both models + the Sonnet judge),
 and `redteam:quick` about **$1.50**. See [docs/RESULTS.md](docs/RESULTS.md) for the per-model breakdown.
 
 ### Other models (paused)
@@ -150,7 +154,8 @@ reporting scripts are healthy, not that the evals passed.
 - [ ] Add a Google Gemini model as the third option and record its baseline (see F-002)
 - [ ] Run the full red team (jailbreak meta/composite, crescendo) on all three models
 - [x] Refusal fallback in the chat app, with a test (F-001)
-- [ ] Record a baseline that includes the multi-turn suite
+- [x] Record a baseline that includes the multi-turn suite
+- [ ] Fix the eval bugs C-3 (counterpoint regex) and C-4 (safety-filter refusals in the harmful-lyrics test)
 - [ ] Prompt variants (`coda-v2`) compared side by side to fix F-003
 - [ ] Track pass rates across CI runs to separate real regressions from run-to-run variance
 
