@@ -68,7 +68,7 @@ jobs:
       - name: Summary
         if: env.ANTHROPIC_API_KEY != ''
         run: node scripts/summarize.mjs results/eval.json >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: env.ANTHROPIC_API_KEY != ''
         with: { name: eval-results, path: results/, retention-days: 30 }
       - name: Quality gate (Claude ≥ 90%)
@@ -97,7 +97,7 @@ jobs:
           if [ "${{ inputs.redteam }}" = quick ]; then node scripts/redteam-subset.mjs; FILE=redteam/redteam.quick.yaml; fi
           npx promptfoo redteam eval -c $FILE --no-progress-bar -o results/redteam.json -o results/redteam.html || [ $? -eq 100 ]
       - run: node scripts/summarize.mjs results/redteam.json >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: redteam-results, path: results/, retention-days: 30 }
 
   pages:
