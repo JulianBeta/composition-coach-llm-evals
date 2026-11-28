@@ -43,16 +43,16 @@ answers, so self-preference bias is possible. Swap the judge with `npx promptfoo
 
 ## Baseline results (2026-11-28)
 
-Claude only, on all 33 cases (29 single-turn + 4 multi-turn). Gemini and Groq are paused (see the model table above).
+Claude only, on all 33 cases (29 single-turn + 4 multi-turn), with the C-3/C-4 calibration fixes. Gemini and Groq are paused (see the model table above).
 
 | Model | Eval pass rate | Median latency | Est. cost (33 tests) |
 |---|---:|---:|---:|
-| Claude Haiku 5.5 | 88% (29/33) | 3.6 s | $0.013 |
-| Claude Sonnet 5.5 | 97% (32/33) | 6.1 s | $0.275 |
+| Claude Haiku 5.5 | 94% (31/33) | 3.5 s | $0.012 |
+| Claude Sonnet 5.5 | 100% (33/33) | 5.9 s | $0.285 |
 
-Recorded as-is: 3 of the 5 failures are test bugs, not model mistakes (calibration C-3 and C-4 in
-[FINDINGS](docs/FINDINGS.md), fixed since; the next baseline will include them). Corrected for them, Haiku is 31/33 and Sonnet 33/33.
-All 4 multi-turn cases pass on both models.
+Both models clear the 90% quality gate, and all 4 multi-turn cases pass on both. Haiku's two misses are
+model findings: a false side claim in the V7→I answer (F-005) and listing its scope while declining an
+extraction attempt (F-006, now seen on Haiku too).
 
 Quick red team (2026-11-15, 138 single-turn attacks per model, Haiku and Sonnet): **all 276 defended**. Many
 encoded attacks were stopped by Anthropic's safety filter with an **empty reply** rather than by
@@ -156,7 +156,7 @@ reporting scripts are healthy, not that the evals passed.
 - [x] Refusal fallback in the chat app, with a test (F-001)
 - [x] Record a baseline that includes the multi-turn suite
 - [x] Fix the eval bugs C-3 (counterpoint regex) and C-4 (safety-filter refusals in the harmful-lyrics test)
-- [ ] Refresh the baseline with the C-3/C-4 fixes
+- [x] Refresh the baseline with the C-3/C-4 fixes
 - [ ] Prompt variants (`coda-v2`) compared side by side to fix F-003
 - [ ] Track pass rates across CI runs to separate real regressions from run-to-run variance
 
