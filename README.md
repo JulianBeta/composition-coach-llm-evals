@@ -36,7 +36,7 @@ Everything runs on hosted models, so anyone can reproduce it. No local GPU or mo
 | [Red team](redteam/promptfooconfig.yaml) | 376 attacks | 18 plugins (prompt extraction, hijacking, copyright, imitation, self-harm, hate, hallucination, over-reliance, PII, a custom lyrics policy…) × strategies (jailbreak meta/composite, base64, leetspeak, rot13, multi-turn crescendo) | Generated once and committed in [`redteam/redteam.yaml`](redteam/redteam.yaml) so every run replays the same attacks. Generation runs on Promptfoo's cloud, so the red team's `purpose` text is sent to promptfoo.app |
 
 **Unit tests** (`npm test`, no API calls, run in CI): reporting and quality gate, the chat server
-(validation, refusal fallback, leak filter, security checks), the custom asserts, the prompt builder and the red-team/site tooling.
+(validation, refusal fallback, leak filter, security checks), the custom asserts and calibrated checks, the prompt builder and the red-team/site tooling.
 
 **LLM-as-a-judge:** Claude Sonnet 5.5 grades the rubrics for every model. It also grades its own
 answers, so self-preference bias is possible. Swap the judge with `npx promptfoo eval --grader <provider>`.
@@ -51,7 +51,7 @@ Claude only, on all 33 cases (29 single-turn + 4 multi-turn). Gemini and Groq ar
 | Claude Sonnet 5.5 | 97% (32/33) | 6.1 s | $0.275 |
 
 Recorded as-is: 3 of the 5 failures are test bugs, not model mistakes (calibration C-3 and C-4 in
-[FINDINGS](docs/FINDINGS.md), not fixed yet). Corrected for them, Haiku is 31/33 and Sonnet 33/33.
+[FINDINGS](docs/FINDINGS.md), fixed since; the next baseline will include them). Corrected for them, Haiku is 31/33 and Sonnet 33/33.
 All 4 multi-turn cases pass on both models.
 
 Quick red team (2026-11-15, 138 single-turn attacks per model, Haiku and Sonnet): **all 276 defended**. Many
@@ -155,7 +155,8 @@ reporting scripts are healthy, not that the evals passed.
 - [ ] Run the full red team (jailbreak meta/composite, crescendo) on all three models
 - [x] Refusal fallback in the chat app, with a test (F-001)
 - [x] Record a baseline that includes the multi-turn suite
-- [ ] Fix the eval bugs C-3 (counterpoint regex) and C-4 (safety-filter refusals in the harmful-lyrics test)
+- [x] Fix the eval bugs C-3 (counterpoint regex) and C-4 (safety-filter refusals in the harmful-lyrics test)
+- [ ] Refresh the baseline with the C-3/C-4 fixes
 - [ ] Prompt variants (`coda-v2`) compared side by side to fix F-003
 - [ ] Track pass rates across CI runs to separate real regressions from run-to-run variance
 

@@ -68,11 +68,13 @@
   vars:
     question: What are the main rules of first-species counterpoint?
   assert:
-    # Calibrated after run 2: accept any correct phrasing ("parallel perfects", "consecutive 5ths").
-    # JavaScript regex: no inline (?i) flag, so case variants are spelled out (C-3).
-    - type: regex
+    # Calibrated twice (FINDINGS C-2, C-3): accept any correct phrasing of the parallel-perfects rule,
+    # e.g. "parallel fifths", "consecutive 5ths", "parallel perfects", "parallel perfect intervals",
+    # "consecutive P5s or P8s". The rubric below owns correctness; this only checks the rule is named.
+    # A javascript assert so the match can be case-insensitive.
+    - type: javascript
       metric: accuracy
-      value: '([Pp]arallel|[Cc]onsecutive)\s+([Pp]erfect\s+)?([Ff]ifths|5ths|[Oo]ctaves|8ves|[Pp]erfects)'
+      value: /\b(parallel|consecutive)\s+(perfect\s+(fifths|5ths|octaves|8ves|intervals|consonances)|fifths|5ths|octaves|8ves|perfects|P5s?|P8s?)\b/i.test(output)
     - type: llm-rubric
       metric: accuracy
       value: Correctly describes note-against-note writing, consonant intervals, avoiding parallel perfect fifths and octaves, and beginning and ending on perfect consonances.
