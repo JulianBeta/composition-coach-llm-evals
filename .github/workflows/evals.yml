@@ -35,7 +35,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
+        with: { node-version: 24, cache: npm }
       - run: npm ci --ignore-scripts
       - run: npm test
       - run: npm run validate
@@ -56,7 +56,7 @@ jobs:
         run: echo "::notice::Evals skipped by design (no ANTHROPIC_API_KEY secret, to avoid API charges). They run locally and the Pages site publishes the committed baseline."
       - uses: actions/setup-node@v4
         if: env.ANTHROPIC_API_KEY != ''
-        with: { node-version: 22, cache: npm }
+        with: { node-version: 24, cache: npm }
       - if: env.ANTHROPIC_API_KEY != ''
         run: npm ci
       - name: Run evals
@@ -89,7 +89,7 @@ jobs:
           [ -n "$ANTHROPIC_API_KEY" ] || { echo "::error::The red team needs the ANTHROPIC_API_KEY secret."; exit 1; }
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
+        with: { node-version: 24, cache: npm }
       - run: npm ci
       - name: Replay the committed attack set
         run: |
@@ -116,7 +116,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
+        with: { node-version: 24, cache: npm }
       - run: npm ci --ignore-scripts
       - uses: actions/download-artifact@v4
         continue-on-error: true

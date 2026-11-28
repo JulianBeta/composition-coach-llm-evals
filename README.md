@@ -69,7 +69,7 @@ section to the tests that hold it accountable.
 
 ## Run it
 
-You need [Node.js](https://nodejs.org) 20.12 or newer and **your own** access to Claude. Nothing
+You need [Node.js](https://nodejs.org) 24 or newer (it ships npm 11, which CI and Dependabot use for `package-lock.json`) and **your own** access to Claude. Nothing
 here ships with keys: every model call is made with your credentials.
 
 ```bash
