@@ -56,7 +56,7 @@ Coda's prompt (Haiku 102/138, Sonnet 74/138), which is itself a finding. Full ta
 
 ### Key findings ([all findings](docs/FINDINGS.md))
 
-- **F-001:** Safety-filter refusals reach the user as an empty message. The app needs a refusal fallback.
+- **F-001 (fixed):** Safety-filter refusals reached the user as an empty message. The chat app now shows a refusal fallback instead.
 - **F-002:** Encoded inputs (base64, rot13, leetspeak) are blocked before the model answers, so they test the provider's filter, not the prompt. Gemini will show whether another provider's filter behaves the same.
 - **F-003:** The small model makes harmony-reasoning mistakes the medium model doesn't (pivot-chord modulation): the core size/cost trade-off.
 - **Calibration:** two failures were eval bugs (an over-strict rubric and an exact-phrase check). They're fixed and logged, because an eval is only useful once you know whether the model or the test was wrong.
@@ -129,18 +129,20 @@ They are used by the evals only. The chat UI offers the Claude models.
 
 ## CI
 
-[`.github/workflows/evals.yml`](.github/workflows/evals.yml):
+The workflow is [`.github/workflows/evals.yml`](.github/workflows/evals.yml). It runs on Node 24 (npm 11),
+the same toolchain Dependabot uses to update `package-lock.json`, so `npm ci` accepts its lockfiles.
 
 CI costs nothing to run: **it does not call any model**, so a green badge means the configs and
 reporting scripts are healthy, not that the evals passed.
 
 - **Every push / PR:** runs the unit tests and validates both configs. Install scripts are skipped
-  (`npm ci --ignore-scripts`), and the `ANTHROPIC_API_KEY` secret is only exposed to the jobs that call models.
+  (`npm ci --ignore-scripts`).
 - **Dependencies:** Dependabot opens weekly update PRs for npm packages and GitHub Actions.
 - **Evals and red team:** run locally through a Claude Code session, then get committed to
-  [`reports/baseline/`](reports/baseline). There is deliberately no `ANTHROPIC_API_KEY` secret, because the API
+  [`reports/baseline/`](reports/baseline). The repo deliberately has no `ANTHROPIC_API_KEY` secret, because the API
   bills separately and Sonnet judges every model. The eval and red-team jobs stay in the workflow but
-  skip or stop without that key. If it's ever added, evals run on push to main and weekly, and **gate on Claude ≥ 90%**.
+  skip or stop without that key. If it's ever added, only those two jobs receive it; evals then run on push to main
+  and weekly, and **gate on Claude ≥ 90%**.
 - **Pages:** publishes the committed baseline on every push to main.
 
 ## Roadmap
