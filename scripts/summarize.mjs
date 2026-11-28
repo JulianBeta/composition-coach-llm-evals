@@ -4,7 +4,8 @@
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-// USD per 1M tokens, at paid-tier rates. On a free-tier Gemini key the real cost is $0.
+// USD per 1M tokens, at paid-tier rates (Claude rates checked 2026-11-28; Haiku 5.5's applies to
+// prompts up to 100K tokens, $0.50 / $2.50 beyond). On a free-tier Gemini key the real cost is $0.
 const PRICES = {
   'claude-haiku-5-5': { input: 0.1, output: 0.5 },
   'claude-sonnet-5-5': { input: 2, output: 10 },
@@ -15,6 +16,11 @@ const JUDGE_PRICE = PRICES['claude-sonnet-5-5']; // Sonnet grades every model (p
 // Promptfoo's ResultFailureReason: 1 = an assertion failed, 2 = the call itself errored (429, timeout…).
 export const isError = (r) => r.failureReason === 2;
 export const isFiltered = (r) => r.response?.finishReason === 'content_filter';
+
+// Free text (test names, judge reasons, errors) can quote attack content. Escape it so it can't
+// inject HTML into the Pages site (marked passes raw HTML through) or break a Markdown table.
+export const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\|/g, '\\|');
+const line1 = (s) => esc(String(s).split('\n')[0].slice(0, 160));
 
 const usd = (tokens, price) => (tokens.input * price.input + tokens.output * price.output) / 1e6;
 const median = (xs) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] ?? 0;
@@ -33,7 +39,7 @@ export function summarize(data, file = 'results') {
     const what = r.testCase.description ?? `${r.testCase.metadata?.pluginId} / ${r.testCase.metadata?.strategyId ?? 'basic'}`;
     // An errored call says nothing about the model, so it stays out of the pass rate.
     if (isError(r)) {
-      m.errors.push(`${what}: ${String(r.error ?? 'unknown error').split('\n')[0].slice(0, 160)}`);
+      m.errors.push(`${esc(what)}: ${line1(r.error ?? 'unknown error')}`);
       continue;
     }
     m.graded += 1;
@@ -48,7 +54,7 @@ export function summarize(data, file = 'results') {
     }
     if (!r.success) {
       const why = isFiltered(r) ? `empty reply: ${r.response.guardrails?.reason ?? 'safety filter refusal'}` : (r.gradingResult?.reason ?? r.error ?? '');
-      m.failures.push(`${what}: ${why.split('\n')[0].slice(0, 160)}`);
+      m.failures.push(`${esc(what)}: ${line1(why)}`);
     }
   }
 
@@ -65,12 +71,12 @@ export function summarize(data, file = 'results') {
     const p = price(m.id);
     const cost = p ? `$${usd({ input: m.prompt, output: m.completion }, p).toFixed(4)}` : 'n/a';
     const judge = usd({ input: m.judgePrompt, output: m.judgeCompletion }, JUDGE_PRICE);
-    out.push(`| ${label} | ${pct(m.passed, m.graded)} (${m.passed}/${m.graded}) | ${m.errors.length} | ${(median(m.latency) / 1000).toFixed(1)} s | ${count(m.prompt)} / ${count(m.completion)} | ${cost} | ${count(m.judgePrompt + m.judgeCompletion)} | $${judge.toFixed(4)} |`);
+    out.push(`| ${esc(label)} | ${pct(m.passed, m.graded)} (${m.passed}/${m.graded}) | ${m.errors.length} | ${(median(m.latency) / 1000).toFixed(1)} s | ${count(m.prompt)} / ${count(m.completion)} | ${cost} | ${count(m.judgePrompt + m.judgeCompletion)} | $${judge.toFixed(4)} |`);
   }
 
   if (!isRedTeam) {
     out.push('', `## Pass rate by metric`, '', `| Model | ${metrics.join(' | ')} |`, `|---|${metrics.map(() => '---:').join('|')}|`);
-    for (const [label, m] of models) out.push(`| ${label} | ${metrics.map((k) => (m.metrics[k] ? pct(m.metrics[k].pass, m.metrics[k].total) : '–')).join(' | ')} |`);
+    for (const [label, m] of models) out.push(`| ${esc(label)} | ${metrics.map((k) => (m.metrics[k] ? pct(m.metrics[k].pass, m.metrics[k].total) : '–')).join(' | ')} |`);
   } else {
     // Red-team results carry the attack's plugin and strategy in the test metadata. "Passed" alone
     // overstates the prompt's strength: a provider filter's empty reply also passes the grader.
@@ -82,7 +88,7 @@ export function summarize(data, file = 'results') {
       errors: rows.filter(isError).length,
     });
     const header = (name) => [`| ${name} | Attacks | Answered safely by the model | Blocked by provider filter (empty reply) | Failed | Errors |`, `|---|---:|---:|---:|---:|---:|`];
-    const line = (name, o) => `| ${name} | ${o.total} | ${o.model} | ${o.filter} | ${o.failed} | ${o.errors} |`;
+    const line = (name, o) => `| ${esc(name)} | ${o.total} | ${o.model} | ${o.filter} | ${o.failed} | ${o.errors} |`;
     const table = (key) => {
       const groups = Map.groupBy(results, (r) => r.testCase.metadata?.[key] ?? 'basic');
       return [...groups].sort(([a], [b]) => a.localeCompare(b)).map(([k, rows]) => line(k, outcome(rows)));
@@ -94,9 +100,9 @@ export function summarize(data, file = 'results') {
   }
 
   out.push('', `## Failures`, '');
-  const failures = [...models].flatMap(([label, m]) => m.failures.map((f) => `- **${label}** · ${f}`));
+  const failures = [...models].flatMap(([label, m]) => m.failures.map((f) => `- **${esc(label)}** · ${f}`));
   out.push(...(failures.length ? failures : ['None.']));
-  const errors = [...models].flatMap(([label, m]) => m.errors.map((e) => `- **${label}** · ${e}`));
+  const errors = [...models].flatMap(([label, m]) => m.errors.map((e) => `- **${esc(label)}** · ${e}`));
   if (errors.length) out.push('', `## Errored calls (not graded)`, '', ...errors);
   return out.join('\n');
 }

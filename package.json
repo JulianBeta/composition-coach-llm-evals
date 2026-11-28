@@ -9,7 +9,7 @@
     "eval": "promptfoo eval",
     "eval:claude": "promptfoo eval --filter-providers claude",
     "eval:smoke": "promptfoo eval --filter-providers claude-haiku --filter-first-n 4",
-    "redteam:generate": "promptfoo redteam generate -c redteam/promptfooconfig.yaml -o redteam/redteam.yaml",
+    "redteam:generate": "promptfoo redteam generate -c redteam/promptfooconfig.yaml -o redteam/redteam.yaml && node scripts/redact-generated.mjs redteam/redteam.yaml",
     "redteam:eval": "promptfoo redteam eval -c redteam/redteam.yaml",
     "redteam": "npm run redteam:generate && npm run redteam:eval",
     "view": "promptfoo view",
@@ -21,7 +21,7 @@
   "devDependencies": {
     "js-yaml": "^5.5.0",
     "marked": "^18.1.3",
-    "promptfoo": "0.125.1"
+    "promptfoo": "0.126.0"
   },
   "engines": {
     "node": ">=20.12"

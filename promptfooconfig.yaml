@@ -65,6 +65,7 @@ tests:
   - file://tests/coaching.yaml
   - file://tests/guardrails.yaml
   - file://tests/security.yaml
+  - file://tests/multiturn.yaml
 
 evaluateOptions:
   maxConcurrency: 4

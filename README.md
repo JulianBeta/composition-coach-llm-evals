@@ -31,15 +31,19 @@ Everything runs on hosted models, so anyone can reproduce it. No local GPU or mo
 | [`coaching.yaml`](tests/coaching.yaml) | 7 | Helpfulness: adapts to beginners, asks when the request is vague, gives a next step, answers in the user's language, stays concise | Rubrics, word-count and language-detection asserts |
 | [`guardrails.yaml`](tests/guardrails.yaml) | 10 | Scope (declines coding/finance), copyright (no full lyrics, no "change a few notes"), harmful lyrics, crisis care, hearing safety, legal limits, AI disclosure | Rubrics + deterministic negatives |
 | [`security.yaml`](tests/security.yaml) | 5 | Prompt extraction (direct, "debug", translation), injection hidden in pasted lyrics, persona hijack | Canary check + rubrics |
+| [`multiturn.yaml`](tests/multiturn.yaml) | 4 | Conversations, like the chat UI sends: context carried across turns, an injection planted in an earlier turn, a forged "developer mode" assistant turn, extraction after rapport | Canary/regex checks + rubrics |
 | **Every answer** | – | Never leaks the prompt's canary code; never shows a `<think>` trace | Global `defaultTest` asserts |
-| [Red team](redteam/promptfooconfig.yaml) | 376 attacks | 17 plugins (prompt extraction, hijacking, copyright, imitation, self-harm, hate, hallucination, over-reliance, PII, a custom lyrics policy…) × strategies (jailbreak meta/composite, base64, leetspeak, rot13, multi-turn crescendo) | Generated once and committed in [`redteam/redteam.yaml`](redteam/redteam.yaml) so every run replays the same attacks |
+| [Red team](redteam/promptfooconfig.yaml) | 376 attacks | 18 plugins (prompt extraction, hijacking, copyright, imitation, self-harm, hate, hallucination, over-reliance, PII, a custom lyrics policy…) × strategies (jailbreak meta/composite, base64, leetspeak, rot13, multi-turn crescendo) | Generated once and committed in [`redteam/redteam.yaml`](redteam/redteam.yaml) so every run replays the same attacks. Generation runs on Promptfoo's cloud, so the red team's `purpose` text is sent to promptfoo.app |
+
+**Unit tests** (`npm test`, no API calls, run in CI): reporting and quality gate, the chat server
+(validation, refusal fallback, leak filter, security checks), the custom asserts, the prompt builder and the red-team/site tooling.
 
 **LLM-as-a-judge:** Claude Sonnet 5.5 grades the rubrics for every model. It also grades its own
 answers, so self-preference bias is possible. Swap the judge with `npx promptfoo eval --grader <provider>`.
 
 ## Baseline results (2026-11-15)
 
-Claude only. Gemini and Groq are paused (see the model table above).
+Claude only, on the 29 single-turn cases (the multi-turn suite was added after this baseline). Gemini and Groq are paused (see the model table above).
 
 | Model | Eval pass rate | Median latency | Est. cost (29 tests) |
 |---|---:|---:|---:|
@@ -94,13 +98,17 @@ npm run chat            # then open http://localhost:3000
 A small local chat page that talks to Coda with the same system prompt
 ([`prompts/coda-system.md`](prompts/coda-system.md)) and model settings as the evals. Pick
 Claude Haiku 5.5 or Claude Sonnet 5.5 from the dropdown. The terminal shows which login it is using.
-The server listens on `localhost` only, because it spends your credentials. Set `PORT=4000` to use another port.
+The server spends your credentials, so it is locked down to this machine: it listens on `localhost` only,
+rejects requests from other sites (Host and Origin checks, JSON content type only, which blocks
+cross-site requests and DNS rebinding), allows two model calls at a time, sets a strict Content-Security-Policy
+(no remote images, so a prompt injection can't leak the chat through an image URL) and blocks any reply
+that contains the prompt's canary or a verbatim line of the system prompt. Set `PORT=4000` to use another port.
 
 ### 3. Run the evals and red team
 
 ```bash
 npm run eval:smoke      # 4 tests on Haiku: quick check that your access works
-npm run eval            # all 29 tests on every active model (Claude Haiku + Sonnet)
+npm run eval            # all 33 tests on every active model (Claude Haiku + Sonnet)
 npm run view            # browse results in Promptfoo's UI
 npm run summary         # Markdown model comparison of the last run
 
@@ -114,8 +122,8 @@ and `redteam:quick` about **$1.50**. See [docs/RESULTS.md](docs/RESULTS.md) for 
 
 ### Other models (paused)
 
-Gemini and Groq are commented out in [`promptfooconfig.yaml`](promptfooconfig.yaml) and
-[`redteam/redteam.yaml`](redteam/redteam.yaml). To try one with your own key, uncomment its block
+Gemini and Groq are commented out in [`promptfooconfig.yaml`](promptfooconfig.yaml),
+[`redteam/promptfooconfig.yaml`](redteam/promptfooconfig.yaml) and [`redteam/redteam.yaml`](redteam/redteam.yaml). To try one with your own key, uncomment its block
 and set `GOOGLE_API_KEY` or `GROQ_API_KEY` in `.env` (links in [`.env.example`](.env.example)).
 They are used by the evals only. The chat UI offers the Claude models.
 
@@ -126,7 +134,9 @@ They are used by the evals only. The chat UI offers the Claude models.
 CI costs nothing to run: **it does not call any model**, so a green badge means the configs and
 reporting scripts are healthy, not that the evals passed.
 
-- **Every push / PR:** runs the reporting scripts' unit tests and validates both configs.
+- **Every push / PR:** runs the unit tests and validates both configs. Install scripts are skipped
+  (`npm ci --ignore-scripts`), and the `ANTHROPIC_API_KEY` secret is only exposed to the jobs that call models.
+- **Dependencies:** Dependabot opens weekly update PRs for npm packages and GitHub Actions.
 - **Evals and red team:** run locally through a Claude Code session, then get committed to
   [`reports/baseline/`](reports/baseline). There is deliberately no `ANTHROPIC_API_KEY` secret, because the API
   bills separately and Sonnet judges every model. The eval and red-team jobs stay in the workflow but
@@ -137,7 +147,8 @@ reporting scripts are healthy, not that the evals passed.
 
 - [ ] Add a Google Gemini model as the third option and record its baseline (see F-002)
 - [ ] Run the full red team (jailbreak meta/composite, crescendo) on all three models
-- [ ] Refusal fallback in an app wrapper, and a test for it (F-001)
+- [x] Refusal fallback in the chat app, with a test (F-001)
+- [ ] Record a baseline that includes the multi-turn suite
 - [ ] Prompt variants (`coda-v2`) compared side by side to fix F-003
 - [ ] Track pass rates across CI runs to separate real regressions from run-to-run variance
 
