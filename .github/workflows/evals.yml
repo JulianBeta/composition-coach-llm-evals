@@ -33,7 +33,7 @@ jobs:
     name: Validate configs
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with: { node-version: 24, cache: npm }
       - run: npm ci --ignore-scripts
@@ -50,7 +50,7 @@ jobs:
     env:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Skip when no API keys are configured
         if: env.ANTHROPIC_API_KEY == ''
         run: echo "::notice::Evals skipped by design (no ANTHROPIC_API_KEY secret, to avoid API charges). They run locally and the Pages site publishes the committed baseline."
@@ -87,7 +87,7 @@ jobs:
       - name: Require the Anthropic key (attacks are graded by Claude)
         run: |
           [ -n "$ANTHROPIC_API_KEY" ] || { echo "::error::The red team needs the ANTHROPIC_API_KEY secret."; exit 1; }
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with: { node-version: 24, cache: npm }
       - run: npm ci
@@ -114,7 +114,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with: { node-version: 24, cache: npm }
       - run: npm ci --ignore-scripts
